@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>库存预警报告 - {{ stats.report_id }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>库存预警分析报告</h1>
+        <p>报告ID：{{ stats.report_id }} | 生成时间：{{ report_time }}</p>
+
+        <!-- 统计卡片 -->
+        <div class="stats-card">
+            <div class="card">
+                <h3>总商品数</h3>
+                <div class="value">{{ stats.total }}</div>
+            </div>
+            <div class="card emergency">
+                <h3>紧急预警</h3>
+                <div class="value">{{ stats.emergency }}</div>
+            </div>
+            <div class="card alert">
+                <h3>普通预警</h3>
+                <div class="value">{{ stats.normal_alert }}</div>
+            </div>
+            <div class="card normal">
+                <h3>库存正常</h3>
+                <div class="value">{{ stats.normal }}</div>
+            </div>
+            <div class="card">
+                <h3>数据异常</h3>
+                <div class="value">{{ stats.abnormal }}</div>
+            </div>
+        </div>
+
+        <!-- 下载按钮 -->
+        <div>
+            <a href="{{ url_for('download_file', filename=stats.csv_path.split('/')[-1]) }}" class="download-btn">下载CSV报告</a>
+            <a href="{{ url_for('download_file', filename=stats.txt_path.split('/')[-1]) }}" class="download-btn">下载TXT报告</a>
+            <a href="{{ url_for('index') }}" class="download-btn" style="background-color: #95a5a6;">返回首页</a>
+        </div>
+
+        <!-- 预警数据表格 -->
+        <h2>详细预警列表</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>商品编码</th>
+                        <th>商品名称</th>
+                        <th>门店名称</th>
+                        <th>当前库存</th>
+                        <th>销售单价</th>
+                        <th>预警等级</th>
+                        <th>补货建议</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in alert_data %}
+                    <tr>
+                        <td>{{ row.商品编码 }}</td>
+                        <td>{{ row.商品名称 }}</td>
+                        <td>{{ row.门店名称 }}</td>
+                        <td>{{ row.当前库存 }}</td>
+                        <td>¥{{ row.销售单价 }}</td>
+                        <td>
+                            {% if row.预警等级 == "紧急预警" %}
+                            <span class="emergency">{{ row.预警等级 }}</span>
+                            {% elif row.预警等级 == "普通预警" %}
+                            <span class="normal-alert">{{ row.预警等级 }}</span>
+                            {% elif row.预警等级 == "库存正常" %}
+                            <span class="normal">{{ row.预警等级 }}</span>
+                            {% else %}
+                            <span class="abnormal">{{ row.预警等级 }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.补货建议 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

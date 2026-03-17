@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>豆包视频生成器</title>
+    <style>
+        body { font-family: Arial; max-width: 800px; margin: 20px auto; padding: 20px; }
+        label { display: block; margin-top: 10px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; margin-top: 5px; }
+        textarea { height: 120px; }
+        .btn { background: #4CAF50; color: white; padding: 10px 20px; border: none; cursor: pointer; margin-top: 20px; }
+        .btn:disabled { background: #aaa; }
+        #progress { margin-top: 20px; border: 1px solid #ddd; padding: 15px; display: none; }
+        #download-link { display: block; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>🎬 豆包视频生成器 (Seedance 1.5 Pro)</h1>
+    <form id="videoForm">
+        <label for="prompt">视频描述：</label>
+        <textarea id="prompt" name="prompt" required placeholder="例如：一只橘猫在窗台上晒太阳，伸懒腰，镜头慢慢拉近"></textarea>
+
+        <label for="duration">时长（秒，2-12）：</label>
+        <input type="number" id="duration" name="duration" min="2" max="12" value="5">
+
+        <label for="resolution">分辨率：</label>
+        <select id="resolution" name="resolution">
+            <option value="480p">480p</option>
+            <option value="720p" selected>720p</option>
+            <option value="1080p">1080p</option>
+        </select>
+
+        <label for="ratio">画面比例：</label>
+        <select id="ratio" name="ratio">
+            <option value="16:9" selected>16:9 (横屏)</option>
+            <option value="9:16">9:16 (竖屏)</option>
+            <option value="1:1">1:1 (正方形)</option>
+        </select>
+
+        <label>
+            <input type="checkbox" id="generate_audio" name="generate_audio" checked> 生成同步音频
+        </label>
+
+        <button type="submit" class="btn" id="submitBtn">开始生成</button>
+    </form>
+
+    <div id="progress">
+        <h3>⏳ 任务处理中</h3>
+        <p>任务ID: <span id="taskId"></span></p>
+        <p>状态: <span id="taskStatus">pending</span></p>
+        <div id="downloadLink"></div>
+    </div>
+
+    <script>
+        document.getElementById('videoForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('progress').style.display = 'block';
+
+            try {
+                // 提交任务
+                const submitRes = await fetch('/submit', {
+                    method: 'POST',
+                    body: formData
+                });
+                const submitData = await submitRes.json();
+                if (submitData.error) {
+                    alert('提交失败：' + submitData.error);
+                    return;
+                }
+
+                const taskId = submitData.task_id;
+                document.getElementById('taskId').innerText = taskId;
+
+                // 轮询状态
+                const pollInterval = setInterval(async () => {
+                    const statusRes = await fetch('/status/' + taskId);
+                    const statusData = await statusRes.json();
+                    document.getElementById('taskStatus').innerText = statusData.status;
+
+                    if (statusData.status === 'completed') {
+                        clearInterval(pollInterval);
+                        const link = `<a href="/download/${taskId}" id="download-link">⬇️ 点击下载视频</a>`;
+                        document.getElementById('downloadLink').innerHTML = link;
+                        document.getElementById('submitBtn').disabled = false;
+                    } else if (statusData.status === 'failed') {
+                        clearInterval(pollInterval);
+                        document.getElementById('downloadLink').innerHTML = '<p style="color:red">生成失败：' + (statusData.result?.error || '未知错误') + '</p>';
+                        document.getElementById('submitBtn').disabled = false;
+                    }
+                }, 2000); // 每2秒查询一次
+            } catch (err) {
+                alert('请求异常：' + err);
+                document.getElementById('submitBtn').disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

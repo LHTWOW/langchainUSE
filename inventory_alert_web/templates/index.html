@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零售门店智能库存预警助手</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>零售门店智能库存预警助手</h1>
+
+        <!-- 提示信息 -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- 上传表单 -->
+        <form method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="inventory_file">选择库存数据文件（CSV/Excel）</label>
+                <input type="file" id="inventory_file" name="inventory_file" required accept=".csv,.xlsx,.xls">
+                <small>文件需包含列：商品编码、商品名称、门店名称、当前库存、销售单价</small>
+            </div>
+
+            <div class="form-group">
+                <label for="alert_threshold">普通预警阈值（件）</label>
+                <input type="number" id="alert_threshold" name="alert_threshold" value="10" min="1" required>
+            </div>
+
+            <div class="form-group">
+                <label for="emergency_threshold">紧急预警阈值（件）</label>
+                <input type="number" id="emergency_threshold" name="emergency_threshold" value="5" min="1" required>
+            </div>
+
+            <button type="submit">开始分析</button>
+        </form>
+    </div>
+</body>
+</html>
